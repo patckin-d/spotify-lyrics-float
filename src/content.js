@@ -15,6 +15,8 @@ const DOM_SYNC_MS = 1500;
 const TICK_MS = 150;
 const POSITION_OFFSET_MS = 300; // compensate DOM read lag (~500ms avg, tune if needed)
 
+const lyricsCache = new Map(); // compositeKey → lyrics array | null
+
 // ─── Token (page-bridge.js sends it via postMessage + CustomEvent) ────────────
 
 function setupTokenListener() {
@@ -94,6 +96,13 @@ function isPlayingNow() {
 async function loadLyrics(track) {
   if (!track) return;
   const loadKey = track.compositeKey;
+
+  if (lyricsCache.has(loadKey)) {
+    currentLyrics = lyricsCache.get(loadKey);
+    renderLyricsDOM(currentLyrics);
+    return;
+  }
+
   setPiPStatus('Loading lyrics…');
 
   const tidAtStart = currentTrackId;
@@ -126,6 +135,7 @@ async function loadLyrics(track) {
   if (loadKey !== currentTrackKey) return;
 
   currentLyrics = spotifyLyrics || lrclibLyrics;
+  lyricsCache.set(loadKey, currentLyrics);
   renderLyricsDOM(currentLyrics);
 }
 
@@ -187,7 +197,7 @@ function buildPiPStyles() {
     :root { color-scheme: dark; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-      background: #121212; color: #fff;
+      background: #f0f0f0; color: #fff;
       height: 100dvh; overflow: hidden;
       display: flex; flex-direction: column; user-select: none;
     }
@@ -224,12 +234,12 @@ function buildPiPStyles() {
     #lyrics-scroll::-webkit-scrollbar-thumb { background: #3d3d3d; border-radius: 2px; }
     .line {
       font-size: 19px; font-weight: 700; line-height: 1.45; padding: 5px 0;
-      color: #3a3a3a; transition: color .25s ease, font-size .2s ease;
+      color: #4f4f4f; transition: color .25s ease, font-size .2s ease;
     }
     .line.past  { color: #4a4a4a; }
     .line.next1 { color: #717171; }
     .line.next2 { color: #5c5c5c; }
-    .line.current { color: #ffffff; font-size: 21px; }
+    .line.current { color: #141414; font-size: 21px; }
     .line.empty { color: transparent; min-height: 32px; }
     #status {
       display: flex; flex-direction: column; align-items: center;
